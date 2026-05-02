@@ -1,0 +1,40 @@
+pipeline:
+  name: retail_sales_etl
+  version: 2.0.0
+  environment: development
+  timezone: UTC
+  max_retries: 3
+  retry_delay_seconds: 300
+
+hdfs:
+  namenode: hdfs://localhost:9000
+  paths:
+    raw: /retail/raw
+    staging: /retail/staging
+    processed: /retail/processed
+
+spark:
+  master: yarn
+  deploy_mode: client
+  driver_memory: 2g
+  executor_memory: 2g
+  executor_cores: 2
+  shuffle_partitions: 16
+  default_parallelism: 8
+  adaptive_query_execution: true
+
+snowflake:
+  database: RETAIL_DB
+  schema: RETAIL_DW
+  warehouse: COMPUTE_WH
+  role: SYSADMIN
+  batch_size: 100000
+
+data_quality:
+  fail_on_null_sks: true
+  max_null_rate: 0.01
+  min_row_count: 1000
+
+logging:
+  level: INFO
+  file: logs/pipeline.log
