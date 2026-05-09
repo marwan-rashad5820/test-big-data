@@ -44,9 +44,15 @@ data/*.csv
 data/*.parquet
 
 # Airflow
-airflow/airflow.db
+airflow/*.db
+airflow/*.db-*
+airflow/*.cfg
+airflow/*.err
+airflow/*.log
+airflow/*.pid
 airflow/logs/
 airflow/dags/.airflow_ignore
+airflow/simple_auth_manager_passwords.json.generated
 
 # Spark
 spark-warehouse/
