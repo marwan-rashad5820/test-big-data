@@ -11,42 +11,61 @@ This DAG orchestrates the complete ETL pipeline:
 7. Run MERGE statements
 8. Data quality checks
 """
+import os
 from airflow import DAG
 from airflow.providers.apache.spark.operators.spark_submit import SparkSubmitOperator
-from airflow.providers.snowflake.operators.snowflake import SnowflakeOperator
-from airflow.operators.bash import BashOperator
-from airflow.operators.empty import EmptyOperator
+from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
+from airflow.providers.standard.operators.bash import BashOperator
+from airflow.providers.standard.operators.empty import EmptyOperator
 from datetime import datetime, timedelta
+
+# Project root: two levels up from airflow/dags/
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 
 default_args = {
     'owner': 'data-team',
     'depends_on_past': False,
     'retries': 2,
     'retry_delay': timedelta(minutes=5),
-    'email_on_failure': True,
-    'email': ['data-team@company.com'],
 }
 
 with DAG(
     'retail_sales_pipeline',
     default_args=default_args,
     description='Retail Sales ETL Pipeline to Snowflake',
-    schedule_interval='0 2 * * *',
+    schedule='0 2 * * *',
     start_date=datetime(2024, 1, 1),
     catchup=False,
     tags=['retail', 'snowflake', 'spark'],
+    # Allow Jinja to find SQL files relative to the project root
+    template_searchpath=[PROJECT_ROOT],
 ) as dag:
 
     start = EmptyOperator(task_id='start')
 
     start_hadoop = BashOperator(
         task_id='start_hadoop',
-        bash_command='$HADOOP_HOME/sbin/start-dfs.sh && $HADOOP_HOME/sbin/start-yarn.sh'
+        # Idempotent: only starts services if they aren't already running.
+        # start-dfs.sh / start-yarn.sh exit 1 when daemons are already up,
+        # so we check liveness first and skip the start when not needed.
+        bash_command=(
+            'export HDFS_NAMENODE_USER=$(whoami) '
+            '&& export HDFS_DATANODE_USER=$(whoami) '
+            '&& export HDFS_SECONDARYNAMENODE_USER=$(whoami) '
+            '&& export YARN_RESOURCEMANAGER_USER=$(whoami) '
+            '&& export YARN_NODEMANAGER_USER=$(whoami) '
+            '&& (hdfs dfsadmin -safemode get > /dev/null 2>&1 '
+            '    && echo "HDFS already running, skipping start-dfs.sh" '
+            '    || $HADOOP_HOME/sbin/start-dfs.sh) '
+            '&& (yarn node -list > /dev/null 2>&1 '
+            '    && echo "YARN already running, skipping start-yarn.sh" '
+            '    || $HADOOP_HOME/sbin/start-yarn.sh) '
+        ),
     )
 
     upload_to_hdfs = BashOperator(
         task_id='upload_to_hdfs',
-        bash_command='hdfs dfs -put -f $DATASET_PATH /retail/raw/'
+        bash_command='hdfs dfs -mkdir -p /retail/raw && hdfs dfs -put -f "$DATASET_PATH" /retail/raw/ ',
     )
 
     clean_data = SparkSubmitOperator(
@@ -77,27 +96,27 @@ with DAG(
         conn_id='spark_default',
     )
 
-    merge_customers = SnowflakeOperator(
+    merge_customers = SQLExecuteQueryOperator(
         task_id='merge_customers',
-        snowflake_conn_id='snowflake_default',
+        conn_id='snowflake_default',
         sql='scripts/snowflake/merge_customers.sql',
     )
 
-    merge_products = SnowflakeOperator(
+    merge_products = SQLExecuteQueryOperator(
         task_id='merge_products',
-        snowflake_conn_id='snowflake_default',
+        conn_id='snowflake_default',
         sql='scripts/snowflake/merge_products.sql',
     )
 
-    merge_fact = SnowflakeOperator(
+    merge_fact = SQLExecuteQueryOperator(
         task_id='merge_fact',
-        snowflake_conn_id='snowflake_default',
+        conn_id='snowflake_default',
         sql='scripts/snowflake/merge_fact.sql',
     )
 
-    dq_check = SnowflakeOperator(
+    dq_check = SQLExecuteQueryOperator(
         task_id='dq_check',
-        snowflake_conn_id='snowflake_default',
+        conn_id='snowflake_default',
         sql='scripts/snowflake/dq_checks.sql',
     )
 

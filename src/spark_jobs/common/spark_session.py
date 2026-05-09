@@ -29,7 +29,7 @@ def get_spark_session(
     spark_home = os.getenv("SPARK_HOME", "C:/spark")
     
     default_jars = [
-        Path(spark_home) / "jars" / "spark-snowflake_2.12-2.12.0-spark_3.4.jar",
+        Path(spark_home) / "jars" / "spark-snowflake_2.12-2.16.0-spark_3.4.jar",
         Path(spark_home) / "jars" / "snowflake-jdbc-3.14.4.jar",
     ]
     

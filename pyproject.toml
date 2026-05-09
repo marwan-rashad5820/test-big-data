@@ -1,0 +1,27 @@
+[project]
+name = "big-data-project"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "apache-airflow>=3.2.1",
+    "apache-airflow-providers-apache-spark>=6.0.1",
+    "apache-airflow-providers-slack>=9.10.0",
+    "apache-airflow-providers-snowflake>=6.12.2",
+    "black>=26.3.1",
+    "flake8>=7.3.0",
+    "great-expectations>=1.17.1",
+    "pandas>=3.0.2",
+    "prometheus-client>=0.25.0",
+    "pyarrow>=24.0.0",
+    "pydantic>=2.13.3",
+    "pyspark==3.4.1",
+    "pytest>=9.0.3",
+    "pytest-cov>=7.1.0",
+    "pytest-mock>=3.15.1",
+    "python-dotenv>=1.2.2",
+    "pyyaml>=6.0.3",
+    "snowflake-connector-python>=4.4.0",
+    "aiohttp>=3.9.0",
+]

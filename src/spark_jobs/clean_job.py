@@ -69,8 +69,8 @@ def clean_dataframe(df, logger):
     metrics["transformations"].append("standardized_categories")
     
     # 5. Cast date strings to DateType
-    df = df.withColumn("order_date", to_date(col("order_date"), "MM/dd/yyyy"))
-    df = df.withColumn("ship_date", to_date(col("ship_date"), "MM/dd/yyyy"))
+    df = df.withColumn("order_date", to_date(col("order_date"), "dd-MM-yyyy"))
+    df = df.withColumn("ship_date", to_date(col("ship_date"), "dd-MM-yyyy"))
     
     invalid_dates = df.filter(col("order_date").isNull()).count()
     if invalid_dates > 0:
