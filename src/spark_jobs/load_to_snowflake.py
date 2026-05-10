@@ -5,6 +5,7 @@ import os
 import time
 from pathlib import Path
 import sys
+from pyspark.sql import functions as F
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
@@ -80,13 +81,39 @@ def main():
     try:
         HDFS_PROCESSED = os.getenv("HDFS_PROCESSED_PATH", "/retail/processed")
         
+        # Align schemas with Snowflake staging tables
         tables = {
-            "dim_customers": spark.read.parquet(f"{HDFS_PROCESSED}/dim_customers"),
-            "dim_products": spark.read.parquet(f"{HDFS_PROCESSED}/dim_products"),
-            "dim_time": spark.read.parquet(f"{HDFS_PROCESSED}/dim_time"),
-            "dim_payments": spark.read.parquet(f"{HDFS_PROCESSED}/dim_payments"),
-            "dim_geolocation": spark.read.parquet(f"{HDFS_PROCESSED}/dim_geolocation"),
-            "fact_sales": spark.read.parquet(f"{HDFS_PROCESSED}/fact_sales"),
+            "dim_customers": spark.read.parquet(f"{HDFS_PROCESSED}/dim_customers") \
+                .withColumn("customer_id", F.lit(None).cast("string")) \
+                .withColumn("loaded_at", F.current_timestamp()) \
+                .select("customer_sk", "customer_id", "customer_name", "segment", "loaded_at"),
+            
+            "dim_products": spark.read.parquet(f"{HDFS_PROCESSED}/dim_products") \
+                .withColumn("loaded_at", F.current_timestamp()) \
+                .select("product_sk", "product_id", "product_name", "category", "sub_category", "loaded_at"),
+            
+            "dim_time": spark.read.parquet(f"{HDFS_PROCESSED}/dim_time") \
+                .withColumn("loaded_at", F.current_timestamp()) \
+                .select("date_sk", "full_date", "day", "month", "quarter", "year", 
+                        "day_of_week", "week_of_year", "month_name", "day_name", 
+                        "is_weekend", "is_month_start", "is_year_start", "loaded_at"),
+            
+            "dim_payments": spark.read.parquet(f"{HDFS_PROCESSED}/dim_payments") \
+                .withColumn("loaded_at", F.current_timestamp()) \
+                .select("payment_sk", "payment_method", "loaded_at"),
+            
+            "dim_geolocation": spark.read.parquet(f"{HDFS_PROCESSED}/dim_geolocation") \
+                .withColumn("postal_code", F.lit(None).cast("string")) \
+                .withColumn("city", F.lit(None).cast("string")) \
+                .withColumn("loaded_at", F.current_timestamp()) \
+                .select("geo_sk", "postal_code", "city", "state", "country", "region", "loaded_at"),
+            
+            "fact_sales": spark.read.parquet(f"{HDFS_PROCESSED}/fact_sales") \
+                .withColumn("loaded_at", F.current_timestamp()) \
+                .select("sale_id", "customer_sk", "product_sk", "store_sk", "time_sk", 
+                        "payment_sk", "geo_sk", "quantity_sold", "unit_price", 
+                        "discount_amount", "total_sale_amount", "profit", 
+                        "shipping_cost", "sale_timestamp", "loaded_at"),
         }
         
         for table_name, df in tables.items():

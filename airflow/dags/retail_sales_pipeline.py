@@ -65,7 +65,8 @@ with DAG(
 
     upload_to_hdfs = BashOperator(
         task_id='upload_to_hdfs',
-        bash_command='hdfs dfs -mkdir -p /retail/raw && hdfs dfs -put -f "$DATASET_PATH" /retail/raw/ ',
+        bash_command='cd "{{ params.project_root }}" && hdfs dfs -mkdir -p /retail/raw && hdfs dfs -put -f superstore_sales.csv /retail/raw/',
+        params={'project_root': PROJECT_ROOT},
     )
 
     clean_data = SparkSubmitOperator(

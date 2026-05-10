@@ -1,5 +1,8 @@
 import os
 import snowflake.connector
+from dotenv import load_dotenv
+
+load_dotenv()
 
 def run_sql_file(conn, file_path):
     print(f"Executing {file_path}...")

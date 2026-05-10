@@ -18,16 +18,17 @@ def build_dim_customers(df, logger):
     """Build customer dimension table."""
     logger.info("Building dim_customers...")
     
+    # Using customer_name since customer_id is missing
     dim_customers = df \
-        .select("customer_id", "customer_name", "segment") \
-        .dropDuplicates(["customer_id"])
+        .select("customer_name", "segment") \
+        .dropDuplicates(["customer_name"])
     
     dim_customers, _ = add_surrogate_key(
-        dim_customers, "customer_sk", ["customer_id"]
+        dim_customers, "customer_sk", ["customer_name"]
     )
     
     dim_customers = dim_customers.select(
-        "customer_sk", "customer_id", "customer_name", "segment"
+        "customer_sk", "customer_name", "segment"
     )
     
     validate_no_nulls(dim_customers, ["customer_sk"], "dim_customers")
@@ -120,16 +121,17 @@ def build_dim_geolocation(df, logger):
     """Build geolocation dimension table."""
     logger.info("Building dim_geolocation...")
     
+    # Using state, country, market since postal_code and city are missing
     dim_geolocation = df \
-        .select("postal_code", "city", "state", "country", "region") \
-        .dropDuplicates(["postal_code"])
+        .select("state", "country", "market", "region") \
+        .dropDuplicates(["state", "country", "market"])
     
     dim_geolocation, _ = add_surrogate_key(
-        dim_geolocation, "geo_sk", ["postal_code"]
+        dim_geolocation, "geo_sk", ["state", "country", "market"]
     )
     
     dim_geolocation = dim_geolocation.select(
-        "geo_sk", "postal_code", "city", "state", "country", "region"
+        "geo_sk", "state", "country", "market", "region"
     )
     
     validate_no_nulls(dim_geolocation, ["geo_sk"], "dim_geolocation")

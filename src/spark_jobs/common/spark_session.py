@@ -53,6 +53,7 @@ def get_spark_session(
         .config("spark.sql.parquet.compression.codec", "snappy") \
         .config("spark.hadoop.fs.defaultFS", os.getenv("HDFS_NAMENODE", "hdfs://localhost:9000")) \
         .config("spark.ui.showConsoleProgress", "false") \
+        .config("spark.local.dir", os.getenv("SPARK_LOCAL_DIR", "/tmp/spark_local")) \
         .config("spark.sql.session.timeZone", "UTC")
     
     if jars:

@@ -29,16 +29,6 @@ def calculate_null_stats(df, columns: list) -> dict:
 def clean_dataframe(df, logger):
     """
     Apply comprehensive cleaning transformations.
-    
-    Transformations:
-    1. Drop fully empty rows
-    2. Remove duplicates on natural key
-    3. Trim whitespace from strings
-    4. Standardize categorical values
-    5. Cast date strings to DateType
-    6. Fill nulls with business defaults
-    7. Create derived columns
-    8. Filter invalid records
     """
     metrics = {
         "initial_rows": df.count(),
@@ -51,8 +41,9 @@ def clean_dataframe(df, logger):
     metrics["transformations"].append("dropped_empty_rows")
     
     # 2. Drop duplicates on natural key
+    # Using combination of order_id, product_id, and customer_name since customer_id is missing
     before_dedup = df.count()
-    df = df.dropDuplicates(["order_id", "product_id", "customer_id"])
+    df = df.dropDuplicates(["order_id", "product_id", "customer_name", "sales", "quantity"])
     metrics["duplicates_removed"] = before_dedup - df.count()
     metrics["transformations"].append("removed_duplicates")
     
@@ -63,7 +54,7 @@ def clean_dataframe(df, logger):
     metrics["transformations"].append("trimmed_strings")
     
     # 4. Standardize categorical columns to uppercase
-    for c in ["segment", "category", "sub_category", "region", "ship_mode", "country", "state"]:
+    for c in ["segment", "category", "sub_category", "region", "ship_mode", "country", "state", "market"]:
         if c in df.columns:
             df = df.withColumn(c, upper(col(c)))
     metrics["transformations"].append("standardized_categories")
@@ -88,7 +79,7 @@ def clean_dataframe(df, logger):
         "total_sale_amount",
         col("sales") * col("quantity") * (1 - col("discount"))
     )
-    df = df.withColumn("shipping_cost", lit(0.0))
+    # shipping_cost exists in the CSV now, so we don't need a placeholder
     metrics["transformations"].append("created_derived_columns")
     
     # 8. Remove obviously bad rows
@@ -100,7 +91,7 @@ def clean_dataframe(df, logger):
     # Final metrics
     metrics["final_rows"] = df.count()
     metrics["null_stats"] = calculate_null_stats(
-        df, ["sales", "quantity", "discount", "profit", "customer_id", "product_id"]
+        df, ["sales", "quantity", "discount", "profit", "customer_name", "product_id"]
     )
     
     return df, metrics
@@ -137,7 +128,7 @@ def main():
         
         for col_name, stats in metrics.get("null_stats", {}).items():
             if stats["null_percentage"] > 1.0:
-                logger.warning(f"High null rate in {col_name}: {stats['null_percentage']:.2f}%")
+                logger.warning(f"High null rate in {col_name}: {stats['percentage']:.2f}%")
         
         output_path = f"{HDFS_STAGING}/cleaned_sales"
         logger.info(f"Writing cleaned data to {output_path}")
