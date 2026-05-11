@@ -1,0 +1,35 @@
+# Force LF line endings for all text files — critical for Docker on Windows
+* text=auto eol=lf
+
+# Explicitly mark these as text (LF)
+*.py       text eol=lf
+*.sh       text eol=lf
+*.sql      text eol=lf
+*.yaml     text eol=lf
+*.yml      text eol=lf
+*.toml     text eol=lf
+*.cfg      text eol=lf
+*.conf     text eol=lf
+*.md       text eol=lf
+*.txt      text eol=lf
+*.env      text eol=lf
+*.ps1      text eol=lf
+*.dockerignore text eol=lf
+*.gitignore     text eol=lf
+*.gitattributes text eol=lf
+Dockerfile      text eol=lf
+Dockerfile.*    text eol=lf
+Makefile        text eol=lf
+
+# Binary files — leave unchanged
+*.jar      binary
+*.parquet  binary
+*.parquet  binary
+*.csv      binary
+*.lock     binary
+*.db       binary
+*.png      binary
+*.jpg      binary
+*.gz       binary
+*.tar      binary
+*.zip      binary

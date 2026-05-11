@@ -1,0 +1,51 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Python
+__pycache__
+*.pyc
+*.pyo
+*.egg-info
+.eggs
+*.egg
+dist
+build
+
+# Virtual environments
+.venv
+.venv.win
+venv
+env
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# Docker
+.dockerignore
+
+# Logs
+logs/
+
+# Data (CSV is copied during build)
+data/
+
+# Archive (legacy files no longer needed)
+scripts/archive/
+
+# Lock files
+uv.lock
+package-lock.json
+
+# Misc
+*.md
+.pytest_cache
+.mypy_cache
+.python-version
+.env
+.env.example
+

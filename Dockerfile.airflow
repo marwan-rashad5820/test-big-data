@@ -1,0 +1,62 @@
+FROM apache/airflow:3.0.2-python3.11
+
+USER root
+
+# System deps: Java 17 for PySpark, curl for health checks, wget for JAR download
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       build-essential \
+       gcc \
+       git \
+       curl \
+       wget \
+       openjdk-17-jre-headless \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+
+WORKDIR /opt/airflow
+
+# Copy requirements and install Python deps AS AIRFLOW USER (base image blocks pip as root)
+COPY requirements.txt /tmp/requirements.txt
+USER airflow
+RUN python -m pip install --upgrade pip setuptools wheel \
+    && grep -v "^apache-airflow" /tmp/requirements.txt | pip install --no-cache-dir -r /dev/stdin
+
+# Back to root for system operations
+USER root
+
+# Copy project source code
+COPY . /opt/airflow/project
+
+# Copy DAGs and plugins into Airflow directories
+COPY airflow/dags /opt/airflow/dags
+COPY airflow/plugins /opt/airflow/plugins
+
+# Download Snowflake Spark connector JARs (needed by spark_session.py)
+RUN mkdir -p /opt/airflow/project/lib && \
+    wget -q -O /opt/airflow/project/lib/spark-snowflake_2.12-2.16.0-spark_3.4.jar \
+      https://repo1.maven.org/maven2/net/snowflake/spark-snowflake_2.12/2.16.0-spark_3.4/spark-snowflake_2.12-2.16.0-spark_3.4.jar && \
+    wget -q -O /opt/airflow/project/lib/snowflake-jdbc-3.14.4.jar \
+      https://repo1.maven.org/maven2/net/snowflake/snowflake-jdbc/3.14.4/snowflake-jdbc-3.14.4.jar && \
+    chmod 644 /opt/airflow/project/lib/*.jar
+
+# Ensure data directory and CSV are accessible
+RUN mkdir -p /opt/airflow/project/data \
+    && if [ -f /opt/airflow/project/superstore_sales.csv ]; then \
+         cp /opt/airflow/project/superstore_sales.csv /opt/airflow/project/data/superstore_sales.csv; \
+       fi \
+    && mkdir -p /opt/airflow/logs \
+    && mkdir -p /opt/airflow/project/logs
+
+# Python path so imports from src/ work
+ENV PYTHONPATH="/opt/airflow/project:${PYTHONPATH}"
+ENV PYSPARK_PYTHON=/usr/local/bin/python
+ENV PYSPARK_DRIVER_PYTHON=/usr/local/bin/python
+ENV SPARK_HOME=/opt/spark
+ENV SPARK_LOCAL_DIR=/tmp/spark_local
+
+# Fix ownership: airflow user owns everything
+RUN chown -R airflow:root /opt/airflow
+
+USER airflow

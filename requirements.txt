@@ -1,31 +1,21 @@
-# Core dependencies
-apache-airflow
-apache-airflow-providers-apache-spark
-apache-airflow-providers-snowflake
-apache-airflow-providers-slack
-pyspark
-snowflake-connector-python
+# ==================== Spark ====================
+pyspark==3.5.5
 
-# Data processing
-pandas
-pyarrow
+# ==================== Snowflake ====================
+snowflake-connector-python==3.14.0
 
-# Data quality
-great-expectations
+# ==================== Data ====================
+pandas>=2.1.2,<2.2
+pyarrow==18.1.0
 
-# Utilities
-python-dotenv
-pyyaml
-pydantic
+# ==================== Utilities ====================
+python-dotenv==1.1.0
+pyyaml==6.0.2
+pydantic>=2.11.0
 
-# Testing
-pytest
-pytest-cov
-pytest-mock
+# ==================== Testing ====================
+pytest==8.3.5
+pytest-cov==6.1.1
 
-# Code quality
-black
-flake8
-
-# Monitoring
-prometheus-client
+# ==================== Monitoring ====================
+prometheus-client==0.21.1

@@ -1,0 +1,30 @@
+FROM python:3.11-slim
+
+RUN apt-get update && \
+    apt-get install -y default-jre procps wget && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+ENV JAVA_HOME=/usr/lib/jvm/default-java
+ENV SPARK_HOME=/opt/spark
+
+WORKDIR /app
+
+# Install uv for fast dependency resolution
+RUN pip install uv
+
+# Copy requirements and install
+COPY requirements.txt .
+RUN uv pip install --system -r requirements.txt
+
+# Download Snowflake JARs for Spark connector
+RUN mkdir -p /opt/spark/jars && \
+    wget -q -O /opt/spark/jars/spark-snowflake_2.12-2.16.0-spark_3.4.jar \
+      https://repo1.maven.org/maven2/net/snowflake/spark-snowflake_2.12/2.16.0-spark_3.4/spark-snowflake_2.12-2.16.0-spark_3.4.jar && \
+    wget -q -O /opt/spark/jars/snowflake-jdbc-3.14.4.jar \
+      https://repo1.maven.org/maven2/net/snowflake/snowflake-jdbc/3.14.4/snowflake-jdbc-3.14.4.jar
+
+# Copy the rest of the project
+COPY . .
+
+CMD ["pytest", "tests/", "--cov=src"]
